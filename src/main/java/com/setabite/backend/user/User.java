@@ -39,4 +39,13 @@ public class User {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
+
+    @Column(name = "disabled_at")
+    private Instant disabledAt;
+
+    @Column(name = "disabled_by")
+    private UUID disabledBy;
+
+    @Column(name = "disabled_reason", length = 500)
+    private String disabledReason;
 }

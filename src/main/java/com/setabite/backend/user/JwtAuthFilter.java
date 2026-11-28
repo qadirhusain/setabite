@@ -5,6 +5,7 @@ import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.*;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,11 +24,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final TokenBlacklistService blacklist;
+    private final UserStatusService userStatus;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
+                                    @NonNull HttpServletResponse response,
+                                    @NonNull FilterChain chain) throws ServletException, IOException {
 
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
@@ -35,9 +37,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 Claims claims = jwtService.parse(header.substring(7));
+                UUID userId = UUID.fromString(claims.getSubject());
 
-                if (!blacklist.isRevoked(claims.getId())) {
-                    UUID userId = UUID.fromString(claims.getSubject());
+                // Logout kiya hua token ya disable kiya hua user -> unauthenticated, 401
+                if (!blacklist.isRevoked(claims.getId()) && userStatus.isEnabled(userId)) {
                     String role = claims.get("role", String.class);
 
                     var auth = new UsernamePasswordAuthenticationToken(

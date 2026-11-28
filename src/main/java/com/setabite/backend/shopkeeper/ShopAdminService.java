@@ -66,7 +66,7 @@ public class ShopAdminService {
     }
 
     private ShopkeeperProfile reviewable(UUID shopId) {
-        ShopkeeperProfile s = shopRepo.findById(shopId)
+        ShopkeeperProfile s = shopRepo.findByIdForUpdate(shopId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Showroom nahi mila"));
         if (s.getSubmittedAt() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "Shopkeeper ne abhi documents submit nahi kiye");

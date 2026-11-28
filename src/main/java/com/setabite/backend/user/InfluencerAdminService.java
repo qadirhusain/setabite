@@ -43,7 +43,7 @@ public class InfluencerAdminService {
     }
 
     private InfluencerProfile find(UUID id) {
-        return repo.findById(id)
+        return repo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Influencer profile nahi " +
                         "mila"));
     }

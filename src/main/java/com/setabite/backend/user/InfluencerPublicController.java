@@ -36,7 +36,7 @@ public class InfluencerPublicController {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Shop profile nahi mila"))
                 .getCity();
 
-        return influencerRepo.findByVerificationStatusAndCityIgnoreCase(
+        return influencerRepo.findListable(
                         VerificationStatus.VERIFIED, city,
                         PageRequest.of(page, Math.min(size, 50), Sort.by("createdAt").descending()))
                 .map(p -> new PublicInfluencerView(p.getId(), p.getUser().getName(), p.getCity(),

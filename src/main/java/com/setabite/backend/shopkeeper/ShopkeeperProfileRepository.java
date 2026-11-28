@@ -20,6 +20,14 @@ public interface ShopkeeperProfileRepository extends JpaRepository<ShopkeeperPro
     @Query("select s from ShopkeeperProfile s where s.user.id = :userId")
     Optional<ShopkeeperProfile> findByUserIdForUpdate(UUID userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ShopkeeperProfile s where s.id = :id")
+    Optional<ShopkeeperProfile> findByIdForUpdate(UUID id);
+
     Page<ShopkeeperProfile> findByVerificationStatusAndSubmittedAtIsNotNull(
             VerificationStatus status, Pageable pageable);
+
+    long countByVerificationStatus(VerificationStatus status);
+
+    long countByVerificationStatusAndSubmittedAtIsNotNull(VerificationStatus status);
 }
