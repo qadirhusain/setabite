@@ -1,10 +1,10 @@
 package com.setabite.backend.ratelimit;
 
-import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.NonNull;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -23,8 +23,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
+                                    @NonNull HttpServletResponse response,
+                                    @NonNull FilterChain chain) throws ServletException, IOException {
 
         if (HttpMethod.OPTIONS.matches(request.getMethod())) {   // CORS preflight
             chain.doFilter(request, response);
@@ -32,10 +32,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         RateLimitRule rule = ruleFor(request.getMethod(), request.getRequestURI());
-        ConsumptionProbe probe = rateLimitService.tryConsume(rule, request.getRemoteAddr());
+        RateLimitResult result = rateLimitService.tryConsume(rule, request.getRemoteAddr());
 
-        if (!probe.isConsumed()) {
-            long retryAfter = RateLimitService.retryAfterSeconds(probe);
+        if (!result.allowed()) {
+            long retryAfter = result.retryAfterSeconds();
             response.setStatus(429);
             response.setHeader("Retry-After", String.valueOf(retryAfter));
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);

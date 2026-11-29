@@ -63,7 +63,7 @@ public class UserAdminService {
         u.setDisabledAt(Instant.now());
         u.setDisabledBy(adminId);
         u.setDisabledReason(reason.trim());
-        userStatus.evictAfterCommit(u.getId());
+        userStatus.setAfterCommit(u.getId(), false);
         return toView(u);
     }
 
@@ -77,7 +77,7 @@ public class UserAdminService {
         u.setDisabledAt(null);
         u.setDisabledBy(null);
         u.setDisabledReason(null);
-        userStatus.evictAfterCommit(u.getId());
+        userStatus.setAfterCommit(u.getId(), true);
         return toView(u);
     }
 

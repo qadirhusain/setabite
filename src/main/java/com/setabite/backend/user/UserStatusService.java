@@ -2,6 +2,7 @@ package com.setabite.backend.user;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
+import com.setabite.backend.cache.RedisSupport;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -9,34 +10,80 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Duration;
 import java.util.UUID;
 
-// Har request par "user enabled hai ya nahi" check. Cache sirf DB ka load kam karne ke liye.
+// Har request par "user enabled hai ya nahi" check.
+// Redis ON: shared cache (saare servers par disable turant). Redis OFF/down: Caffeine ya seedha DB.
 @Service
 public class UserStatusService {
 
-    private final LoadingCache<UUID, Boolean> cache;
+    private static final String PREFIX = "user:enabled:";
+    private static final Duration REDIS_TTL = Duration.ofMinutes(5);
 
-    public UserStatusService(UserRepository userRepo) {
-        this.cache = Caffeine.newBuilder()
+    private final UserRepository userRepo;
+    private final RedisSupport redis;
+    private final LoadingCache<UUID, Boolean> local;
+
+    public UserStatusService(UserRepository userRepo, RedisSupport redis) {
+        this.userRepo = userRepo;
+        this.redis = redis;
+        this.local = Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofSeconds(30))
                 .maximumSize(100_000)
-                .build(id -> userRepo.findById(id).map(User::isEnabled).orElse(false));
+                .build(this::loadFromDb);
     }
 
     public boolean isEnabled(UUID userId) {
-        return Boolean.TRUE.equals(cache.get(userId));
+        if (!redis.available()) {
+            return Boolean.TRUE.equals(local.get(userId));
+        }
+
+        String cached = null;
+        boolean redisOk = true;
+        try {
+            cached = redis.template().opsForValue().get(PREFIX + userId);
+        } catch (RuntimeException e) {
+            redis.markFailure(e);
+            redisOk = false;
+        }
+        if (cached != null) return "1".equals(cached);
+
+        boolean enabled = loadFromDb(userId);
+        if (redisOk) {
+            try {
+                // setIfAbsent: admin ne beech mein naya value likh diya ho to purani value uske upar na chadhe
+                redis.template().opsForValue().setIfAbsent(PREFIX + userId, enabled ? "1" : "0", REDIS_TTL);
+            } catch (RuntimeException e) {
+                redis.markFailure(e);
+            }
+        }
+        return enabled;
     }
 
-    // Transaction commit hone ke baad hi cache saaf karo, warna purani value wapas load ho sakti hai
-    public void evictAfterCommit(UUID userId) {
+    // Admin disable/enable ke baad: transaction commit hone ke BAAD naya value publish karo
+    public void setAfterCommit(UUID userId, boolean enabled) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    cache.invalidate(userId);
+                    publish(userId, enabled);
                 }
             });
         } else {
-            cache.invalidate(userId);
+            publish(userId, enabled);
         }
+    }
+
+    private void publish(UUID userId, boolean enabled) {
+        local.invalidate(userId);
+        if (redis.available()) {
+            try {
+                redis.template().opsForValue().set(PREFIX + userId, enabled ? "1" : "0", REDIS_TTL);
+            } catch (RuntimeException e) {
+                redis.markFailure(e);
+            }
+        }
+    }
+
+    private boolean loadFromDb(UUID id) {
+        return userRepo.findById(id).map(User::isEnabled).orElse(false);
     }
 }
