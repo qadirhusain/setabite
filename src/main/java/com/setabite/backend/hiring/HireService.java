@@ -1,6 +1,7 @@
 package com.setabite.backend.hiring;
 
 import com.setabite.backend.hiring.HiringDtos.*;
+import com.setabite.backend.payment.Money;
 import com.setabite.backend.shopkeeper.ShopVerificationService;
 import com.setabite.backend.shopkeeper.ShopkeeperProfile;
 import com.setabite.backend.user.ApiException;
@@ -46,7 +47,7 @@ public class HireService {
 
         InfluencerProfile inf = influencerRepo.findById(req.influencerProfileId())
                 .filter(p -> p.getVerificationStatus() == VerificationStatus.VERIFIED
-                && p.getUser().isEnabled())
+                        && p.getUser().isEnabled())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Influencer nahi mila"));
 
         int count = req.videoCount();
@@ -69,6 +70,7 @@ public class HireService {
         h.setSameCity(t.sameCity());
         h.setFeePerVideo(t.feePerVideo());
         h.setExtraFee(t.extraFee());
+        h.setExtraFeePaise(Money.toPaise(t.extraFee()));
         hireRepo.save(h);
         return toView(h);
     }
@@ -86,9 +88,18 @@ public class HireService {
         HireRequest h = hireRepo.findByIdForUpdate(hireId)
                 .filter(x -> x.getOrder().getShop().getUser().getId().equals(userId))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Request nahi mili"));
-        requireRequested(h);
+        boolean acceptedUnpaid = h.getStatus() == HireStatus.ACCEPTED
+                && h.getExtraFeeStatus() == ExtraFeeStatus.UNPAID;
+        if (!acceptedUnpaid) {
+            // Accepted + extra fee PAID wali request user khud cancel nahi kar sakta (refund admin se)
+            requireRequested(h);
+        }
         h.setStatus(HireStatus.CANCELLED);
         h.setDecidedAt(Instant.now());
+        if (acceptedUnpaid) {
+            // Razorpay order khula ho to bhi: baad mein aaya payment LATE maan kar auto-refund hoga
+            h.setExtraFeeStatus(ExtraFeeStatus.NONE);
+        }
         return toView(h);
     }
 
@@ -116,6 +127,9 @@ public class HireService {
         }
         h.setStatus(HireStatus.ACCEPTED);
         h.setDecidedAt(Instant.now());
+        if (h.getExtraFeePaise() > 0) {
+            h.setExtraFeeStatus(ExtraFeeStatus.UNPAID);
+        }
         return toInfluencerView(h);
     }
 
@@ -158,14 +172,14 @@ public class HireService {
         InfluencerProfile i = h.getInfluencer();
         return new HireView(h.getId(), h.getOrder().getId(), i.getId(), i.getUser().getName(),
                 i.getCity(), h.getVideoCount(), h.isSameCity(), h.getExtraFee(), h.getStatus(),
-                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt());
+                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus());
     }
 
     private InfluencerHireView toInfluencerView(HireRequest h) {
         ShopkeeperProfile s = h.getOrder().getShop();
         return new InfluencerHireView(h.getId(), h.getOrder().getId(), s.getShopName(), s.getCity(),
                 h.getVideoCount(), h.isSameCity(), h.getExtraFee(), h.getStatus(),
-                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt());
+                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus());
     }
 
     // ================= ADMIN =================
@@ -177,7 +191,7 @@ public class HireService {
             return new AdminHireView(h.getId(), h.getOrder().getId(), s.getShopName(), s.getCity(),
                     i.getId(), i.getUser().getName(), i.getCity(), h.getVideoCount(), h.isSameCity(),
                     h.getExtraFee(), h.getStatus(), h.getDecisionReason(),
-                    h.getCreatedAt(), h.getDecidedAt());
+                    h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus());
         });
     }
 }

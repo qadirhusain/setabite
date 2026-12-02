@@ -1,5 +1,6 @@
 package com.setabite.backend.hiring;
 
+import com.setabite.backend.payment.PaymentMethod;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -23,12 +24,14 @@ public final class HiringDtos {
 
     public record OrderView(UUID id, UUID planId, String planName, BigDecimal planPrice,
                             int influencerVideos, long videosUsed, OrderStatus status,
-                            Instant paidAt, Instant createdAt) {}
+                            Instant paidAt, Instant createdAt,
+                            PaymentMethod paymentMethod, Instant expiresAt) {}
 
     public record AdminOrderView(UUID id, String shopName, String city, String ownerName,
                                  String email, String planName, BigDecimal planPrice,
                                  int influencerVideos, long videosUsed, OrderStatus status,
-                                 Instant paidAt, Instant createdAt) {}
+                                 Instant paidAt, Instant createdAt,
+                                 PaymentMethod paymentMethod, Instant expiresAt) {}
 
     public record CreateHireRequest(
             @NotNull UUID influencerProfileId,
@@ -40,17 +43,17 @@ public final class HiringDtos {
     public record HireView(UUID id, UUID orderId, UUID influencerProfileId, String influencerName,
                            String influencerCity, int videoCount, boolean sameCity,
                            BigDecimal extraFee, HireStatus status, String decisionReason,
-                           Instant createdAt, Instant decidedAt) {}
+                           Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus) {}
 
     // Influencer ke liye
     public record InfluencerHireView(UUID id, UUID orderId, String shopName, String shopCity,
                                      int videoCount, boolean sameCity, BigDecimal extraFee,
                                      HireStatus status, String decisionReason,
-                                     Instant createdAt, Instant decidedAt) {}
+                                     Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus) {}
 
     public record AdminHireView(UUID id, UUID orderId, String shopName, String shopCity,
                                 UUID influencerProfileId, String influencerName, String influencerCity,
                                 int videoCount, boolean sameCity, BigDecimal extraFee,
                                 HireStatus status, String decisionReason,
-                                Instant createdAt, Instant decidedAt) {}
+                                Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus) {}
 }

@@ -30,6 +30,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        // Razorpay webhook: server-to-server, ek hi IP se bahut events aa sakte hain. Signature se secure hai, throttle nahi.
+        if ("/api/payments/webhook".equals(request.getRequestURI())) {
+            chain.doFilter(request, response);
+            return;
+        }
 
         RateLimitRule rule = ruleFor(request.getMethod(), request.getRequestURI());
         RateLimitResult result = rateLimitService.tryConsume(rule, request.getRemoteAddr());

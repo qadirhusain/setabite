@@ -40,6 +40,27 @@ public class HireRequest {
     @Column(name = "extra_fee", nullable = false, precision = 12, scale = 2)
     private BigDecimal extraFee = BigDecimal.ZERO;
 
+    /** extra_fee ka paise mein snapshot */
+    @Column(name = "extra_fee_paise", nullable = false)
+    private long extraFeePaise;
+
+    /** Extra fee tab payable hoti hai jab influencer request accept kare */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "extra_fee_status", nullable = false, length = 10)
+    private ExtraFeeStatus extraFeeStatus = ExtraFeeStatus.NONE;
+
+    @Column(name = "razorpay_order_id", length = 64)
+    private String razorpayOrderId;
+
+    @Column(name = "extra_fee_payment_id")
+    private UUID extraFeePaymentId;
+
+    @Column(name = "extra_fee_paid_at")
+    private Instant extraFeePaidAt;
+
+    @Column(name = "last_reconciled_at")
+    private Instant lastReconciledAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private HireStatus status = HireStatus.REQUESTED;

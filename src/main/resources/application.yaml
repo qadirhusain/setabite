@@ -1,20 +1,25 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/appdb
+    url: jdbc:postgresql://localhost:5432/setabite
     username: postgres
-    password: postgres
+    password: Newplan@123
   jpa:
+    show-sql: true
     hibernate:
       ddl-auto: validate   # schema neeche SQL se banega
     open-in-view: false
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USER:}
-    password: ${MAIL_PASS:}
+    username: qadirh995@gmail.com
+    password: lrlu ugji guze ngrb
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+  task:
+    scheduling:
+      pool:
+        size: 4   # payment jobs (capture/refund/reconcile/webhook retry) ek doosre ko block na karein
   servlet:
     multipart:
       max-file-size: 5MB
@@ -34,6 +39,15 @@ management:
       enabled: ${REDIS_ENABLED:false}
 
 app:
+  razorpay:
+    # true karne se pehle KEY_ID, KEY_SECRET, WEBHOOK_SECRET teeno set karein, warna app start hi nahi hoga
+    enabled: ${RAZORPAY_ENABLED:false}
+    key-id: rzp_test_U6qbsQGss3Il67
+    key-secret: 5v7V8lwFD0vox2pD7O3u0Zk0
+    webhook-secret: HJ8na2M0Wq6bdrvBjyhcROMUfXibWYuR194bYQarfJg=
+    checkout-name: ${RAZORPAY_CHECKOUT_NAME:SETABITE}
+    checkout-timeout-seconds: 900   # checkout session 15 min (60 se 3600)
+    order-expiry-hours: 24          # unpaid order itne ghante baad EXPIRED
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
   redis:
@@ -41,17 +55,17 @@ app:
   storage:
     local-dir: ./private-uploads
   google:
-    client-id: ${GOOGLE_CLIENT_ID:}
+    client-id: 398170757328-je6c4jf1uodtphhab0t7evdnssg9fnet.apps.googleusercontent.com
   admin:
-    email: ${ADMIN_EMAIL:}
-    password: ${ADMIN_PASSWORD:}
+    email: t7229279@gmail.com
+    password: Newplan@123
   jwt:
     # base64 encoded, kam se kam 32 bytes. Generate: openssl rand -base64 48
     secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTEyMzQ1Njc4OTA=}
     expiration-ms: 86400000   # 24 hours
   frontend-url: http://localhost:3000
   reset-token-minutes: 15
-  mail-from: no-reply@yourapp.com
+  mail-from: qadirh995@gmail.com
 
 server:
   forward-headers-strategy: native

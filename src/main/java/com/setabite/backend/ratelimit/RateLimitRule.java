@@ -12,6 +12,7 @@ public enum RateLimitRule {
     RESET_IP(10, Duration.ofHours(1)),
     UPLOAD_USER(10, Duration.ofHours(1)),
     PHOTO_UPLOAD_USER(20, Duration.ofHours(1)),
+    PAYMENT_USER(30, Duration.ofMinutes(10)),
     API_IP(120, Duration.ofMinutes(1));
 
     private final int capacity;

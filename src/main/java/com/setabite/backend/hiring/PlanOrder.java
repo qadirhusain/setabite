@@ -1,5 +1,6 @@
 package com.setabite.backend.hiring;
 
+import com.setabite.backend.payment.PaymentMethod;
 import com.setabite.backend.shopkeeper.ShopkeeperProfile;
 import jakarta.persistence.*;
 import lombok.*;
@@ -40,6 +41,27 @@ public class PlanOrder {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus status = OrderStatus.PENDING_PAYMENT;
+
+    /** plan_price ka paise mein snapshot: Razorpay ko yahi amount jata hai */
+    @Column(name = "amount_paise", nullable = false)
+    private long amountPaise;
+
+    @Column(name = "razorpay_order_id", length = 64)
+    private String razorpayOrderId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", length = 10)
+    private PaymentMethod paymentMethod;
+
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    /** Jis payment se ye order activate hua */
+    @Column(name = "paid_payment_id")
+    private UUID paidPaymentId;
+
+    @Column(name = "last_reconciled_at")
+    private Instant lastReconciledAt;
 
     @Column(name = "paid_at")
     private Instant paidAt;
