@@ -21,6 +21,7 @@ public class MeController {
     @GetMapping
     public Map<String, Object> me(Authentication auth) {
         UUID userId = (UUID) auth.getPrincipal();
+        assert userId != null;
         User u = userRepo.findById(userId).orElseThrow();
         return Map.of("id", u.getId(), "name", u.getName(),
                 "email", u.getEmail(), "role", u.getRole());

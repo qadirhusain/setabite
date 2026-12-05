@@ -27,7 +27,8 @@ public class LogoutController {
             try {
                 Claims claims = jwtService.parse(header.substring(7));
                 if (claims.getId() != null) {
-                    blacklist.revoke(claims.getId());
+                    blacklist.revoke(claims.getId(),
+                            claims.getExpiration() == null ? null : claims.getExpiration().toInstant());
                 }
             } catch (JwtException | IllegalArgumentException ignored) {
                 // token pehle se invalid/expired hai, kuch revoke karne ki zaroorat nahi

@@ -1,5 +1,9 @@
 package com.setabite.backend.hiring.service;
 
+import com.setabite.backend.common.email.EmailService;
+import com.setabite.backend.common.email.NotificationService;
+import com.setabite.backend.common.exception.ApiException;
+import com.setabite.backend.common.util.CityUtil;
 import com.setabite.backend.hiring.dto.HiringDtos.*;
 import com.setabite.backend.hiring.entity.HireRequest;
 import com.setabite.backend.hiring.entity.PlanOrder;
@@ -8,12 +12,11 @@ import com.setabite.backend.hiring.enums.HireStatus;
 import com.setabite.backend.hiring.enums.OrderStatus;
 import com.setabite.backend.hiring.repository.HireRequestRepository;
 import com.setabite.backend.hiring.repository.PlanOrderRepository;
-import com.setabite.backend.payment.util.Money;
-import com.setabite.backend.shopkeeper.service.ShopVerificationService;
-import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
-import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.influencer.entity.InfluencerProfile;
 import com.setabite.backend.influencer.repository.InfluencerProfileRepository;
+import com.setabite.backend.payment.util.Money;
+import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
+import com.setabite.backend.shopkeeper.service.ShopVerificationService;
 import com.setabite.backend.user.enums.VerificationStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -35,6 +38,8 @@ public class HireService {
     private final PlanOrderRepository orderRepo;
     private final InfluencerProfileRepository influencerRepo;
     private final ShopVerificationService verificationService;
+    private final EmailService emailService;
+    private final NotificationService notifier;
 
     private record Terms(boolean sameCity, BigDecimal feePerVideo, BigDecimal extraFee) {}
 
@@ -79,6 +84,10 @@ public class HireService {
         h.setExtraFee(t.extraFee());
         h.setExtraFeePaise(Money.toPaise(t.extraFee()));
         hireRepo.save(h);
+
+        String infEmail = inf.getUser().getEmail(), infName = inf.getUser().getName();
+        String shopName = order.getShop().getShopName();
+        notifier.afterCommit(() -> emailService.sendHireRequested(infEmail, infName, shopName, null));
         return toView(h);
     }
 
@@ -137,6 +146,7 @@ public class HireService {
         if (h.getExtraFeePaise() > 0) {
             h.setExtraFeeStatus(ExtraFeeStatus.UNPAID);
         }
+        notifyShop(h, true);
         return toInfluencerView(h);
     }
 
@@ -147,10 +157,19 @@ public class HireService {
         h.setStatus(HireStatus.REJECTED);
         h.setDecisionReason(reason.trim());
         h.setDecidedAt(Instant.now());
+        notifyShop(h, false);
         return toInfluencerView(h);
     }
 
     // ================= helpers =================
+    private void notifyShop(HireRequest h, boolean accepted) {
+        var owner = h.getOrder().getShop().getUser();
+        String to = owner.getEmail();
+        String shopName = h.getOrder().getShop().getShopName();
+        String infName = h.getInfluencer().getUser().getName();
+        notifier.afterCommit(() -> emailService.sendHireDecision(to, shopName, infName, accepted));
+    }
+
     private HireRequest ownForUpdate(UUID userId, UUID hireId) {
         return hireRepo.findByIdForUpdate(hireId)
                 .filter(x -> x.getInfluencer().getUser().getId().equals(userId))
@@ -165,7 +184,7 @@ public class HireService {
 
     // Same city: plan mein included (extra 0). Doosri city: feePerVideo x videos extra.
     private Terms termsFor(ShopkeeperProfile shop, InfluencerProfile inf, int videoCount) {
-        if (shop.getCity().equalsIgnoreCase(inf.getCity())) {
+        if (CityUtil.same(shop.getCity(), inf.getCity())) {
             return new Terms(true, inf.getFeePerVideo(), BigDecimal.ZERO);
         }
         if (inf.getFeePerVideo() == null) {

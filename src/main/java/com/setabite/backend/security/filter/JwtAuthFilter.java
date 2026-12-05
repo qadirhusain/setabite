@@ -43,7 +43,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 UUID userId = UUID.fromString(claims.getSubject());
 
                 // Logout kiya hua token ya disable kiya hua user -> unauthenticated, 401
-                if (!blacklist.isRevoked(claims.getId()) && userStatus.isEnabled(userId)) {
+                long iat = claims.getIssuedAt() == null ? 0L : claims.getIssuedAt().toInstant().getEpochSecond();
+                if (!blacklist.isRevoked(claims.getId())
+                        && userStatus.isEnabled(userId)
+                        && userStatus.isTokenFresh(userId, iat)) {
                     String role = claims.get("role", String.class);
 
                     var auth = new UsernamePasswordAuthenticationToken(

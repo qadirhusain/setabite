@@ -78,6 +78,7 @@ public class ShopPhotoService {
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Photo save nahi ho paayi");
         }
+        storage.deleteIfRolledBack(key);
 
         if (boardPhoto) clearBoardPhoto(shop.getId());
 
@@ -130,7 +131,7 @@ public class ShopPhotoService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Photo nahi mili"));
         String key = photo.getStorageKey();
         photoRepo.delete(photo);
-        storage.delete(key);
+        storage.deleteAfterCommit(key);
     }
 
     // ---------- file dekhna ----------
@@ -169,6 +170,9 @@ public class ShopPhotoService {
     private void assertEditable(ShopkeeperProfile shop) {
         if (shop.getVerificationStatus() == VerificationStatus.VERIFIED) {
             throw new ApiException(HttpStatus.CONFLICT, "Showroom pehle se verified hai");
+        }
+        if (shop.getVerificationStatus() == VerificationStatus.PENDING && shop.getSubmittedAt() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Review ke dauran photos badli nahi ja sakti");
         }
     }
 

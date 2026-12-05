@@ -1,5 +1,6 @@
 package com.setabite.backend.payment.controller;
 
+import com.setabite.backend.common.util.Paging;
 import com.setabite.backend.payment.dto.PaymentDtos.*;
 import com.setabite.backend.payment.enums.Disposition;
 import com.setabite.backend.payment.enums.PaymentStatus;
@@ -9,7 +10,6 @@ import com.setabite.backend.payment.service.AdminPaymentService;
 import com.setabite.backend.payment.service.PaymentQueryService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -43,7 +43,7 @@ public class PaymentAdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return query.adminList(status, disposition,
-                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 50), Sort.by("createdAt").descending()));
+                Paging.of(page, size, Sort.by("createdAt").descending()));
     }
 
     /** Support: "paisa kat gaya, plan nahi mila": order ke saare payments, refunds ke saath */
@@ -75,7 +75,7 @@ public class PaymentAdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return query.adminRefunds(status,
-                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 50), Sort.by("createdAt").descending()));
+                Paging.of(page, size, Sort.by("createdAt").descending()));
     }
 
     @PostMapping("/refunds/{refundId}/retry")
@@ -91,7 +91,7 @@ public class PaymentAdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return query.adminWebhooks(status,
-                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 50), Sort.by("receivedAt").descending()));
+                Paging.of(page, size, Sort.by("receivedAt").descending()));
     }
 
     @PostMapping("/webhooks/{eventId}/retry")

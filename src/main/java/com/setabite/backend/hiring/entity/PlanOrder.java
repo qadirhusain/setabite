@@ -70,6 +70,16 @@ public class PlanOrder {
     @Column(name = "confirmed_by")
     private UUID confirmedBy;
 
+    /** Admin manual confirm ka audit: bank/UPI reference, amount, note */
+    @Column(name = "manual_reference", length = 100)
+    private String manualReference;
+
+    @Column(name = "manual_note", length = 500)
+    private String manualNote;
+
+    @Column(name = "manual_amount_paise")
+    private Long manualAmountPaise;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 }

@@ -60,6 +60,10 @@ public class InfluencerProfile {
     @Column(name = "verified_at")
     private Instant verifiedAt;
 
+    /** Homepage ranking score (0-100), job se set hota hai */
+    @Column(name = "rank_score", nullable = false)
+    private double rankScore = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @CreationTimestamp
     private Instant createdAt = Instant.now();

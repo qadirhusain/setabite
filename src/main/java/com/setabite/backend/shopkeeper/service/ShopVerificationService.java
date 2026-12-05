@@ -3,6 +3,7 @@ package com.setabite.backend.shopkeeper.service;
 import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.common.storage.FileStorage;
 import com.setabite.backend.shopkeeper.config.ShopPhotoRules;
+import com.setabite.backend.shopkeeper.dto.ShopDtos.*;
 import com.setabite.backend.shopkeeper.dto.ShopDtos;
 import com.setabite.backend.shopkeeper.entity.ShopDocument;
 import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
@@ -14,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import com.setabite.backend.shopkeeper.dto.ShopDtos.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -53,6 +53,9 @@ public class ShopVerificationService {
         if (shop.getVerificationStatus() == VerificationStatus.VERIFIED) {
             throw new ApiException(HttpStatus.CONFLICT, "Showroom pehle se verified hai");
         }
+        if (shop.getVerificationStatus() == VerificationStatus.PENDING && shop.getSubmittedAt() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Review ke dauran document badla nahi ja sakta");
+        }
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "File khaali hai");
         }
@@ -78,6 +81,7 @@ public class ShopVerificationService {
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "File save nahi ho paayi");
         }
+        storage.deleteIfRolledBack(key);
 
         // Ek type ka ek hi document: dobara upload par replace
         ShopDocument doc = docRepo.findByShopIdAndDocType(shop.getId(), type)
@@ -93,7 +97,7 @@ public class ShopVerificationService {
         doc.setUploadedAt(Instant.now());
         docRepo.save(doc);
 
-        if (oldKey != null) storage.delete(oldKey);
+        storage.deleteAfterCommit(oldKey);
         return ShopDtos.DocumentView.from(doc);
     }
 

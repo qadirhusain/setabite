@@ -1,11 +1,11 @@
 package com.setabite.backend.hiring.controller;
 
-import com.setabite.backend.hiring.service.HireService;
-import com.setabite.backend.hiring.enums.HireStatus;
+import com.setabite.backend.common.util.Paging;
 import com.setabite.backend.hiring.dto.HiringDtos.AdminHireView;
+import com.setabite.backend.hiring.enums.HireStatus;
+import com.setabite.backend.hiring.service.HireService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +27,6 @@ public class HireAdminController {
                                     @RequestParam(defaultValue = "0") int page,
                                     @RequestParam(defaultValue = "20") int size) {
         return service.adminList(status,
-                PageRequest.of(page, Math.min(size, 50), Sort.by("createdAt").descending()));
+                Paging.of(page, size, Sort.by("createdAt").descending()));
     }
 }

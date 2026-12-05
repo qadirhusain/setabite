@@ -3,6 +3,7 @@ package com.setabite.backend.user.config;
 import com.setabite.backend.user.entity.User;
 import com.setabite.backend.user.enums.Role;
 import com.setabite.backend.user.repository.UserRepository;
+import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,7 +32,7 @@ public class AdminSeeder implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
+    public void run(@Nonnull ApplicationArguments args) throws Exception {
         if (adminEmail.isBlank() || adminPassword.isBlank()) {
             log.warn("ADMIN_EMAIL / ADMIN_PASSWORD set nahi hai, admin seed skip");
             return;
@@ -44,6 +45,7 @@ public class AdminSeeder implements ApplicationRunner {
         admin.setEmail(email);
         admin.setPasswordHash(encoder.encode(adminPassword));
         admin.setRole(Role.ADMIN);
+        admin.setEmailVerified(true);
         userRepo.save(admin);
         log.info("Admin user seed ho gaya: {}", email);
     }

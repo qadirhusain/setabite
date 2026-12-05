@@ -23,6 +23,12 @@ public final class HiringDtos {
             @NotNull @Min(0) Integer influencerVideos,
             Boolean active) {}
 
+    /** Manual confirm: bank/UPI reference aur amount likhna zaroori (audit + galti se confirm rokne ke liye) */
+    public record ConfirmPaymentRequest(
+            @NotBlank @Size(max = 100) String reference,
+            @NotNull @Positive Long amountPaise,
+            @Size(max = 500) String note) {}
+
     public record CreateOrderRequest(@NotNull UUID planId) {}
 
     public record OrderView(UUID id, UUID planId, String planName, BigDecimal planPrice,

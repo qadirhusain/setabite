@@ -1,7 +1,8 @@
 package com.setabite.backend.shopkeeper.dto;
 
-import com.setabite.backend.shopkeeper.enums.DocType;
+import com.setabite.backend.common.util.UrlRules;
 import com.setabite.backend.shopkeeper.entity.ShopDocument;
+import com.setabite.backend.shopkeeper.enums.DocType;
 import com.setabite.backend.user.enums.VerificationStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -18,7 +19,7 @@ public final class ShopDtos {
     public record SubmitRequest(
             @NotBlank @Size(max = 500) String address,
             @Size(max = 500)
-            @Pattern(regexp = "^$|^https?://.+", message = "Maps link http(s) se shuru hona chahiye")
+            @Pattern(regexp = UrlRules.LINK, message = UrlRules.LINK_MSG)
             String mapsUrl) {}
 
     public record RejectRequest(@NotBlank @Size(max = 500) String reason) {}

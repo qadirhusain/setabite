@@ -61,4 +61,9 @@ public interface HireRequestRepository extends JpaRepository<HireRequest, UUID> 
     @Modifying
     @Query("update HireRequest h set h.lastReconciledAt = :now where h.id = :id")
     int touchReconciled(UUID id, Instant now);
+
+    // ---------- homepage rank: pichhle din mein kitni requests accept hui (influencerId, count) ----------
+    @Query("select h.influencer.id, count(h) from HireRequest h where h.status = :status " +
+            "and h.decidedAt > :since group by h.influencer.id")
+    List<Object[]> acceptedCountsSince(HireStatus status, Instant since);
 }

@@ -1,15 +1,18 @@
 package com.setabite.backend.auth.service;
 
+import com.setabite.backend.auth.client.GoogleTokenVerifier.GoogleUser;
 import com.setabite.backend.auth.client.GoogleTokenVerifier;
+import com.setabite.backend.auth.dto.AuthDtos.*;
+import com.setabite.backend.common.email.EmailService;
+import com.setabite.backend.common.email.NotificationService;
 import com.setabite.backend.common.exception.ApiException;
+import com.setabite.backend.common.util.CityUtil;
 import com.setabite.backend.influencer.entity.InfluencerProfile;
 import com.setabite.backend.influencer.repository.InfluencerProfileRepository;
-import com.setabite.backend.security.service.JwtService;
-import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
-import com.setabite.backend.auth.dto.AuthDtos.*;
-import com.setabite.backend.auth.client.GoogleTokenVerifier.GoogleUser;
 import com.setabite.backend.ratelimit.model.RateLimitRule;
 import com.setabite.backend.ratelimit.service.RateLimitService;
+import com.setabite.backend.security.service.JwtService;
+import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
 import com.setabite.backend.shopkeeper.repository.ShopkeeperProfileRepository;
 import com.setabite.backend.user.entity.User;
 import com.setabite.backend.user.enums.Role;
@@ -28,19 +31,25 @@ public class GoogleAuthService {
     private final InfluencerProfileRepository influencerRepo;
     private final JwtService jwtService;
     private final RateLimitService rateLimitService;
+    private final EmailService emailService;
+    private final NotificationService notifier;
 
     public GoogleAuthService(GoogleTokenVerifier verifier,
                              UserRepository userRepo,
                              ShopkeeperProfileRepository shopkeeperRepo,
                              InfluencerProfileRepository influencerRepo,
                              JwtService jwtService,
-                             RateLimitService rateLimitService) {
+                             RateLimitService rateLimitService,
+                             EmailService emailService,
+                             NotificationService notifier) {
         this.verifier = verifier;
         this.userRepo = userRepo;
         this.shopkeeperRepo = shopkeeperRepo;
         this.influencerRepo = influencerRepo;
         this.jwtService = jwtService;
         this.rateLimitService = rateLimitService;
+        this.emailService = emailService;
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -57,6 +66,15 @@ public class GoogleAuthService {
                 .or(() -> userRepo.findByEmail(email))
                 .orElse(null);
 
+        // Unverified password account (kisi ne is email se pehle signup kiya tha, OTP verify nahi hua):
+        // Google ne email verify kar diya hai, to wo account hata kar asli maalik ka naya account banega.
+        if (user != null && !user.isEmailVerified() && user.getGoogleSub() == null
+                && user.getRole() != Role.ADMIN) {
+            userRepo.delete(user);
+            userRepo.flush();
+            user = null;
+        }
+
         if (user != null) {
             return loginExisting(user, g);
         }
@@ -71,6 +89,7 @@ public class GoogleAuthService {
         if (!user.isEnabled()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Ye account disable hai");
         }
+        user.setEmailVerified(true);
         if (user.getGoogleSub() == null) {
             user.setGoogleSub(g.sub());                     // account link
         } else if (!user.getGoogleSub().equals(g.sub())) {
@@ -112,28 +131,35 @@ public class GoogleAuthService {
         user.setGoogleSub(g.sub());
         user.setPasswordHash(null);
         user.setRole(role);
+        user.setEmailVerified(true);                       // Google ne email verify kiya hua hai
         userRepo.save(user);
+        final User created = user;
+        notifier.afterCommit(() -> emailService.sendWelcome(created.getEmail(), created.getName(), role.name()));
 
         if (role == Role.SHOPKEEPER) {
             ShopkeeperProfile sp = new ShopkeeperProfile();
             sp.setUser(user);
             sp.setShopName(req.shopName().trim());
-            sp.setCity(req.city().trim());
+            sp.setCity(CityUtil.normalize(req.city()));
             shopkeeperRepo.save(sp);
             return toResponse(user, null);
         }
 
         InfluencerProfile ip = new InfluencerProfile();
         ip.setUser(user);
-        ip.setCity(req.city().trim());
-        ip.setBio(req.bio());
-        ip.setInstagramUrl(req.instagramUrl());
-        ip.setYoutubeUrl(req.youtubeUrl());
+        ip.setCity(CityUtil.normalize(req.city()));
+        ip.setBio(blankToNull(req.bio()));
+        ip.setInstagramUrl(blankToNull(req.instagramUrl()));
+        ip.setYoutubeUrl(blankToNull(req.youtubeUrl()));
         ip.setFollowersCount(req.followersCount());
         ip.setFeePerVideo(req.feePerVideo());
         ip.setVerificationStatus(VerificationStatus.PENDING);
         influencerRepo.save(ip);
         return toResponse(user, VerificationStatus.PENDING);
+    }
+
+    private String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
     }
 
     private String displayName(GoogleUser g, String email) {

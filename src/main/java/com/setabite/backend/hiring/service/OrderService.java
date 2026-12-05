@@ -1,5 +1,6 @@
 package com.setabite.backend.hiring.service;
 
+import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.hiring.dto.HiringDtos.*;
 import com.setabite.backend.hiring.entity.Plan;
 import com.setabite.backend.hiring.entity.PlanOrder;
@@ -13,10 +14,9 @@ import com.setabite.backend.payment.enums.PaymentPurpose;
 import com.setabite.backend.payment.razorpay.RazorpayProps;
 import com.setabite.backend.payment.repository.PaymentRepository;
 import com.setabite.backend.payment.util.Money;
-import com.setabite.backend.shopkeeper.service.ShopVerificationService;
 import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
 import com.setabite.backend.shopkeeper.repository.ShopkeeperProfileRepository;
-import com.setabite.backend.common.exception.ApiException;
+import com.setabite.backend.shopkeeper.service.ShopVerificationService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -74,7 +74,8 @@ public class OrderService {
 
     private OrderView createTx(UUID userId, UUID planId) {
         verificationService.requireVerified(userId);
-        ShopkeeperProfile shop = shopRepo.findByUserId(userId)
+        // Shop row lock: do requests ek saath free plan na le sakein
+        ShopkeeperProfile shop = shopRepo.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Shop profile nahi mila"));
         Plan plan = planRepo.findById(planId).filter(Plan::isActive)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Plan nahi mila"));
@@ -83,6 +84,10 @@ public class OrderService {
         if (amountPaise > 0 && amountPaise < Money.MIN_PAISE) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
                     "Is plan ka amount Rs. 1 se kam hai, online payment nahi ho sakta");
+        }
+
+        if (amountPaise == 0 && orderRepo.hasFreeOrder(shop.getId(), plan.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ye free plan aap pehle hi le chuke hain");
         }
 
         Instant now = Instant.now();
@@ -147,7 +152,7 @@ public class OrderService {
      * aaye to wo DUPLICATE maan kar auto-refund hota hai.
      */
     @Transactional
-    public AdminOrderView confirmPayment(UUID orderId, UUID adminId) {
+    public AdminOrderView confirmPayment(UUID orderId, UUID adminId, ConfirmPaymentRequest req) {
         PlanOrder o = orderRepo.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order nahi mila"));
         if (o.getStatus() != OrderStatus.PENDING_PAYMENT) {
@@ -157,10 +162,17 @@ public class OrderService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Is order ka Razorpay payment process ho raha hai. Kuch der baad dekhein");
         }
+        if (req.amountPaise() != o.getAmountPaise()) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Amount order ke amount (" + o.getAmountPaise() + " paise) se match nahi karta");
+        }
         o.setStatus(OrderStatus.ACTIVE);
         o.setPaidAt(Instant.now());
         o.setPaymentMethod(PaymentMethod.MANUAL);
         o.setConfirmedBy(adminId);
+        o.setManualReference(req.reference().trim());
+        o.setManualAmountPaise(req.amountPaise());
+        o.setManualNote(req.note() == null || req.note().isBlank() ? null : req.note().trim());
         return toAdminView(o);
     }
 

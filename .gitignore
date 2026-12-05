@@ -31,3 +31,15 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+### Secrets / local uploads (kabhi commit na karein) ###
+private-uploads/
+uploads/
+.env
+.env.*
+*.p12
+*.jks
+*.pem
+application-local.yaml
+application-local.yml

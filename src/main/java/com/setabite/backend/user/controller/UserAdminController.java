@@ -1,12 +1,12 @@
 package com.setabite.backend.user.controller;
 
-import com.setabite.backend.user.service.UserAdminService;
+import com.setabite.backend.common.util.Paging;
 import com.setabite.backend.user.dto.AdminUserDtos.*;
 import com.setabite.backend.user.enums.Role;
+import com.setabite.backend.user.service.UserAdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -30,7 +30,7 @@ public class UserAdminController {
                                     @RequestParam(defaultValue = "0") int page,
                                     @RequestParam(defaultValue = "20") int size) {
         return service.list(role, enabled, q,
-                PageRequest.of(page, Math.min(size, 50), Sort.by("createdAt").descending()));
+                Paging.of(page, size, Sort.by("createdAt").descending()));
     }
 
     @GetMapping("/{id}")

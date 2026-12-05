@@ -1,11 +1,11 @@
 package com.setabite.backend.ratelimit.service;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import com.setabite.backend.common.cache.RedisSupport;
 import com.setabite.backend.common.exception.TooManyRequestsException;
 import com.setabite.backend.ratelimit.model.RateLimitResult;
 import com.setabite.backend.ratelimit.model.RateLimitRule;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
@@ -51,6 +51,23 @@ public class RateLimitService {
             }
         }
         return consumeLocal(rule, key);
+    }
+
+    /**
+     * Counter badhaye bina dekho ki limit already khatam to nahi (login mein sirf FAIL par ginti ke liye).
+     * Redis mein key ka count padhta hai, local mein bucket ke bache tokens.
+     */
+    public boolean isExhausted(RateLimitRule rule, String key) {
+        if (redis.available()) {
+            try {
+                Object v = redis.template().opsForValue().get("rl:" + rule.name() + ":" + key);
+                return v != null && Long.parseLong(v.toString()) >= rule.capacity();
+            } catch (RuntimeException e) {
+                redis.markFailure(e);
+            }
+        }
+        Bucket b = buckets.getIfPresent(rule.name() + ":" + key);
+        return b != null && b.getAvailableTokens() <= 0;
     }
 
     /** Limit cross hui to exception throw karta hai (controller/service level ke liye) */

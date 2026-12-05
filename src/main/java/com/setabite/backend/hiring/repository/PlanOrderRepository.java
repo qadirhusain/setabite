@@ -29,6 +29,11 @@ public interface PlanOrderRepository extends JpaRepository<PlanOrder, UUID> {
 
     long countByStatus(OrderStatus status);
 
+    /** Free plan har shop ko sirf ek baar */
+    @Query("select count(o) > 0 from PlanOrder o where o.shop.id = :shopId and o.plan.id = :planId " +
+            "and o.paymentMethod = com.setabite.backend.payment.enums.PaymentMethod.FREE")
+    boolean hasFreeOrder(UUID shopId, UUID planId);
+
     // ---------- payments ----------
     Optional<PlanOrder> findByRazorpayOrderId(String razorpayOrderId);
 
@@ -56,4 +61,8 @@ public interface PlanOrderRepository extends JpaRepository<PlanOrder, UUID> {
     @Modifying
     @Query("update PlanOrder o set o.lastReconciledAt = :now where o.id = :id")
     int touchReconciled(UUID id, Instant now);
+
+    // ---------- homepage rank: (shopId, paid orders count) ----------
+    @Query("select o.shop.id, count(o) from PlanOrder o where o.paidAt > :since group by o.shop.id")
+    List<Object[]> paidCountsSince(Instant since);
 }

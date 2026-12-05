@@ -60,6 +60,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if (path.equals("/api/auth/login")) return RateLimitRule.LOGIN_IP;
             if (path.equals("/api/auth/google")) return RateLimitRule.GOOGLE_IP;
             if (path.startsWith("/api/auth/signup")) return RateLimitRule.SIGNUP_IP;
+            if (path.equals("/api/auth/verify-email")) return RateLimitRule.VERIFY_IP;
+            if (path.equals("/api/auth/resend-otp")) return RateLimitRule.RESEND_IP;
             if (path.equals("/api/auth/forgot-password")) return RateLimitRule.FORGOT_IP;
             if (path.equals("/api/auth/reset-password")) return RateLimitRule.RESET_IP;
         }

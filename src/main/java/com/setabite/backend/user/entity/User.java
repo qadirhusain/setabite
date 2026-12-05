@@ -49,4 +49,12 @@ public class User {
 
     @Column(name = "disabled_reason", length = 500)
     private String disabledReason;
+
+    /** Email OTP se (ya Google/password-reset se) verify hua. False ho to login nahi. */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    /** Password badalne ka time: isse pehle ke saare JWT invalid maane jaate hain */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 }

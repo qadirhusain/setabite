@@ -1,6 +1,7 @@
 package com.setabite.backend.shopkeeper.service;
 
 import com.setabite.backend.common.exception.ApiException;
+import com.setabite.backend.common.util.CityUtil;
 import com.setabite.backend.shopkeeper.entity.ShopkeeperProfile;
 import com.setabite.backend.shopkeeper.repository.ShopkeeperProfileRepository;
 import com.setabite.backend.user.dto.ProfileDtos.*;
@@ -28,11 +29,11 @@ public class ShopkeeperProfileService {
     public ShopkeeperProfileView update(UUID userId, UpdateShopkeeperRequest req) {
         ShopkeeperProfile s = repo.findByUserIdForUpdate(userId).orElseThrow(this::notFound);
 
-        String city = req.city().trim();
+        String city = CityUtil.normalize(req.city());
         String address = blankToNull(req.address());
 
         boolean locationChanged =
-                !s.getCity().equalsIgnoreCase(city)
+                !CityUtil.same(s.getCity(), city)
                         || !Objects.equals(s.getAddress(), address);
 
         boolean underReview = s.getVerificationStatus() == VerificationStatus.PENDING
