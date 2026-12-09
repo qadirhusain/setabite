@@ -4,6 +4,7 @@ import com.setabite.backend.common.email.EmailService;
 import com.setabite.backend.common.email.NotificationService;
 import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.common.util.CityUtil;
+import com.setabite.backend.common.util.PhotoUrls;
 import com.setabite.backend.hiring.dto.HiringDtos.*;
 import com.setabite.backend.hiring.entity.HireRequest;
 import com.setabite.backend.hiring.entity.PlanOrder;
@@ -198,7 +199,7 @@ public class HireService {
         InfluencerProfile i = h.getInfluencer();
         return new HireView(h.getId(), h.getOrder().getId(), i.getId(), i.getUser().getName(),
                 i.getCity(), h.getVideoCount(), h.isSameCity(), h.getExtraFee(), h.getStatus(),
-                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus());
+                h.getDecisionReason(), h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus(), PhotoUrls.influencer(i));
     }
 
     private InfluencerHireView toInfluencerView(HireRequest h) {
@@ -217,7 +218,7 @@ public class HireService {
             return new AdminHireView(h.getId(), h.getOrder().getId(), s.getShopName(), s.getCity(),
                     i.getId(), i.getUser().getName(), i.getCity(), h.getVideoCount(), h.isSameCity(),
                     h.getExtraFee(), h.getStatus(), h.getDecisionReason(),
-                    h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus());
+                    h.getCreatedAt(), h.getDecidedAt(), h.getExtraFeeStatus(), i.getPhotoKey() != null);
         });
     }
 }

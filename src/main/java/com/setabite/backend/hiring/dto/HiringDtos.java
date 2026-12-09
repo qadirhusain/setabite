@@ -52,7 +52,7 @@ public final class HiringDtos {
     public record HireView(UUID id, UUID orderId, UUID influencerProfileId, String influencerName,
                            String influencerCity, int videoCount, boolean sameCity,
                            BigDecimal extraFee, HireStatus status, String decisionReason,
-                           Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus) {}
+                           Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus, String photoUrl) {}
 
     // Influencer ke liye
     public record InfluencerHireView(UUID id, UUID orderId, String shopName, String shopCity,
@@ -64,5 +64,5 @@ public final class HiringDtos {
                                 UUID influencerProfileId, String influencerName, String influencerCity,
                                 int videoCount, boolean sameCity, BigDecimal extraFee,
                                 HireStatus status, String decisionReason,
-                                Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus) {}
+                                Instant createdAt, Instant decidedAt, ExtraFeeStatus extraFeeStatus, boolean hasPhoto) {}
 }

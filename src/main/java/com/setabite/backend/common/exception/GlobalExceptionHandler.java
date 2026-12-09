@@ -4,9 +4,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -58,5 +62,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleTooLarge(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(body(HttpStatus.PAYLOAD_TOO_LARGE, "File 5 MB se badi nahi honi chahiye", null));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Map<String, Object>> handleMultipart(MultipartException ex) {
+        log.warn("Multipart request galat: {}", ex.getMessage());
+        return ResponseEntity.badRequest().body(body(HttpStatus.BAD_REQUEST, "File sahi tarah se nahi aayi, dobara chuno", null));
+    }
+
+    /** Baaki sab unexpected errors: poora stack trace log mein, client ko saaf 500 (401 nahi) */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleAny(Exception ex) throws Exception {
+        // Security aur Spring MVC ke apne (4xx) errors ko unka sahi status milne do
+        if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException || ex instanceof ErrorResponse) throw ex;
+        log.error("Unexpected error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(body(HttpStatus.INTERNAL_SERVER_ERROR, "Server mein kuch gadbad hui. Thodi der baad try karein", null));
     }
 }
