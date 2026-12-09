@@ -39,7 +39,7 @@ public class AdminPaymentService {
     private final WebhookEventRepository webhookRepo;
     private final PlanOrderRepository orderRepo;
     private final HireRequestRepository hireRepo;
-    private final PaymentActionRunner.RefundService refundService;
+    private final RefundService refundService;
     private final PaymentSyncService sync;
     private final PaymentQueryService query;
     private final RazorpayProps props;
@@ -47,7 +47,7 @@ public class AdminPaymentService {
 
     public AdminPaymentService(PaymentRepository payRepo, PaymentRefundRepository refundRepo,
                                WebhookEventRepository webhookRepo, PlanOrderRepository orderRepo,
-                               HireRequestRepository hireRepo, PaymentActionRunner.RefundService refundService,
+                               HireRequestRepository hireRepo, RefundService refundService,
                                PaymentSyncService sync, PaymentQueryService query, RazorpayProps props,
                                ApplicationEventPublisher events) {
         this.payRepo = payRepo;

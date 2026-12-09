@@ -2,6 +2,7 @@ package com.setabite.backend.influencer.controller;
 
 import com.setabite.backend.common.util.Paging;
 import com.setabite.backend.common.exception.ApiException;
+import com.setabite.backend.common.util.PhotoUrls;
 import com.setabite.backend.influencer.dto.InfluencerDtos.*;
 import com.setabite.backend.influencer.repository.InfluencerProfileRepository;
 import com.setabite.backend.shopkeeper.repository.ShopkeeperProfileRepository;
@@ -46,7 +47,7 @@ public class InfluencerPublicController {
                         Paging.of(page, size, sortFor(sort)))
                 .map(p -> new PublicInfluencerView(p.getId(), p.getUser().getName(), p.getCity(),
                         p.getBio(), p.getInstagramUrl(), p.getYoutubeUrl(),
-                        p.getFollowersCount(), p.getFeePerVideo()));
+                        p.getFollowersCount(), p.getFeePerVideo(), PhotoUrls.influencer(p)));
     }
 
     /** Whitelist: priceAsc, priceDesc, followersDesc, newest (default). Unknown value -> 400. */

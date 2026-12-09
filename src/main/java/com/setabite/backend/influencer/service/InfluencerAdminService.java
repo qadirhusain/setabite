@@ -73,6 +73,6 @@ public class InfluencerAdminService {
         return new AdminInfluencerView(p.getId(), p.getUser().getId(), p.getUser().getName(),
                 p.getUser().getEmail(), p.getCity(), p.getBio(), p.getInstagramUrl(),
                 p.getYoutubeUrl(), p.getFollowersCount(), p.getFeePerVideo(),
-                p.getVerificationStatus(), p.getRejectionReason(), p.getCreatedAt());
+                p.getVerificationStatus(), p.getRejectionReason(), p.getCreatedAt(), p.getPhotoKey() != null);
     }
 }

@@ -43,14 +43,14 @@ public class PaymentSyncService {
     private final HireRequestRepository hireRepo;
     private final PaymentRepository payRepo;
     private final PaymentRefundRepository refundRepo;
-    private final PaymentActionRunner.RefundService refundService;
+    private final RefundService refundService;
     private final RazorpayClient client;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
 
     public PaymentSyncService(PlanOrderRepository orderRepo, HireRequestRepository hireRepo,
                               PaymentRepository payRepo, PaymentRefundRepository refundRepo,
-                              PaymentActionRunner.RefundService refundService, RazorpayClient client,
+                              RefundService refundService, RazorpayClient client,
                               ApplicationEventPublisher events, PlatformTransactionManager ptm) {
         this.orderRepo = orderRepo;
         this.hireRepo = hireRepo;

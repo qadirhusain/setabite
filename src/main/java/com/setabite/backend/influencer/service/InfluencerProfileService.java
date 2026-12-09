@@ -2,6 +2,7 @@ package com.setabite.backend.influencer.service;
 
 import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.common.util.CityUtil;
+import com.setabite.backend.common.util.PhotoUrls;
 import com.setabite.backend.influencer.entity.InfluencerProfile;
 import com.setabite.backend.influencer.repository.InfluencerProfileRepository;
 import com.setabite.backend.user.dto.ProfileDtos.*;
@@ -99,6 +100,6 @@ public class InfluencerProfileService {
         return new InfluencerProfileView(p.getId(), p.getUser().getName(), p.getUser().getEmail(),
                 p.getCity(), p.getBio(), p.getInstagramUrl(), p.getYoutubeUrl(),
                 p.getFollowersCount(), p.getFeePerVideo(), p.getVerificationStatus(),
-                p.getRejectionReason(), p.getVerifiedAt());
+                p.getRejectionReason(), p.getVerifiedAt(), p.getPhotoKey() != null, PhotoUrls.influencer(p));
     }
 }

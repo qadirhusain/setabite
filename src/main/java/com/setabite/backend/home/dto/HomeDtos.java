@@ -12,7 +12,7 @@ public final class HomeDtos {
     public record InfluencerCard(UUID profileId, String name, String city, String bio,
                                  String instagramUrl, String youtubeUrl,
                                  Integer followersCount, BigDecimal feePerVideo,
-                                 boolean sameCity, boolean extraFeeApplies) {}
+                                 boolean sameCity, boolean extraFeeApplies, String photoUrl) {}
 
     public record ShopHomeResponse(String city,
                                    List<InfluencerCard> topInYourCity,
@@ -29,7 +29,7 @@ public final class HomeDtos {
                                          List<ShopCard> otherCities) {}
 
     /** Bina login: sirf minimal info, koi fee / link / bio nahi */
-    public record PublicInfluencerCard(String name, String city, Integer followersCount) {}
+    public record PublicInfluencerCard(String name, String city, Integer followersCount, String photoUrl) {}
 
     public record PublicStats(long verifiedInfluencers, long verifiedShops, long cities) {}
 

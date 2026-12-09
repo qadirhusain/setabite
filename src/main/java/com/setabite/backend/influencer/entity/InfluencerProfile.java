@@ -60,7 +60,21 @@ public class InfluencerProfile {
     @Column(name = "verified_at")
     private Instant verifiedAt;
 
-    /** Homepage ranking score (0-100), job se set hota hai */
+    /**
+     * Profile photo (private storage key); null = photo nahi lagayi
+     */
+    @Column(name = "photo_key", length = 100)
+    private String photoKey;
+
+    @Column(name = "photo_content_type", length = 50)
+    private String photoContentType;
+
+    @Column(name = "photo_updated_at")
+    private Instant photoUpdatedAt;
+
+    /**
+     * Homepage ranking score (0-100), job se set hota hai
+     */
     @Column(name = "rank_score", nullable = false)
     private double rankScore = 0;
 

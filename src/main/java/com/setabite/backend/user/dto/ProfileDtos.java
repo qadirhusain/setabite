@@ -16,7 +16,7 @@ public final class ProfileDtos {
             UUID profileId, String name, String email, String city, String bio,
             String instagramUrl, String youtubeUrl, Integer followersCount,
             BigDecimal feePerVideo, VerificationStatus status,
-            String rejectionReason, Instant verifiedAt) {}
+            String rejectionReason, Instant verifiedAt, boolean hasPhoto, String photoUrl) {}
 
     public record UpdateInfluencerRequest(
             @NotBlank @Size(max = 100) String name,

@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.setabite.backend.common.exception.ApiException;
 import com.setabite.backend.common.util.CityUtil;
+import com.setabite.backend.common.util.PhotoUrls;
 import com.setabite.backend.home.dto.HomeDtos.*;
 import com.setabite.backend.influencer.entity.InfluencerProfile;
 import com.setabite.backend.influencer.repository.InfluencerProfileRepository;
@@ -88,7 +89,7 @@ public class HomeService {
                         shopRepo.countByVerificationStatus(OK),
                         influencerRepo.findCities(OK).size()),
                 influencerRepo.topAnywhere(OK, PUBLIC_TOP).stream()
-                        .map(p -> new PublicInfluencerCard(p.getUser().getName(), p.getCity(), p.getFollowersCount()))
+                        .map(p -> new PublicInfluencerCard(p.getUser().getName(), p.getCity(), p.getFollowersCount(), PhotoUrls.influencer(p)))
                         .toList()));
     }
 
@@ -102,7 +103,7 @@ public class HomeService {
             boolean same = CityUtil.same(p.getCity(), myCity);
             return new InfluencerCard(p.getId(), p.getUser().getName(), p.getCity(), p.getBio(),
                     p.getInstagramUrl(), p.getYoutubeUrl(), p.getFollowersCount(), p.getFeePerVideo(),
-                    same, !same);
+                    same, !same, PhotoUrls.influencer(p));
         }).toList();
     }
 
