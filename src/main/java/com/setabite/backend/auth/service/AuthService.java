@@ -271,6 +271,13 @@ public class AuthService {
         User user = prt.getUser();
         PasswordPolicy.assertAcceptable(req.newPassword(), user.getEmail());
 
+        // naya password purane jaisa nahi hona chahiye
+        if (user.getPasswordHash() != null
+                && encoder.matches(req.newPassword(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Naya password purane password se alag hona chahiye");
+        }
+
         user.setPasswordHash(encoder.encode(req.newPassword()));
         user.setPasswordChangedAt(Instant.now());      // purane saare JWT invalid
         user.setEmailVerified(true);                   // reset link email par aaya tha, yani email ka maalik hai

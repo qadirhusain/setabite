@@ -43,3 +43,5 @@ uploads/
 *.pem
 application-local.yaml
 application-local.yml
+
+local-secrets.yaml
